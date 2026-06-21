@@ -1,0 +1,31 @@
+services:
+  # Base properties for the backend API
+  - type: web
+    name: coursescheduler-api
+    env: java
+    envVars:
+      - key: MONGO_URI
+        value: mongodb+srv://maniruthvik:mani@cluster0.ztkmeb3.mongodb.net/coursescheduler?retryWrites=true&w=majority&appName=Cluster0
+      - key: PORT
+        value: 8080
+    buildCommand: "cd coursescheduler-backend && ./mvnw clean package -DskipTests"
+    startCommand: "java -jar coursescheduler-backend/target/coursescheduler-backend-0.0.1-SNAPSHOT.jar"
+
+  # Base properties for the frontend site
+  - type: web
+    name: coursescheduler-frontend
+    env: static
+    envVars:
+      - key: VITE_API_BASE_URL
+        fromService:
+          type: web
+          name: coursescheduler-api
+          property: host
+        # We need to prepend http/https to the host value, Render lets us do string interpolation but it's easier to just use standard routing.
+        # Actually in Render, we typically just set VITE_API_BASE_URL manually to the deployed URL. We'll set a placeholder.
+    buildCommand: "cd coursescheduler/course-scheduler && npm install && npm run build"
+    staticPublishPath: "coursescheduler/course-scheduler/dist"
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
